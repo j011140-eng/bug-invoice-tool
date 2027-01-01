@@ -180,7 +180,7 @@ window.createClient = function (room) {
   // 買方的手機：螢幕上是他問 AI 的對話。
   function phone() {
     const g = new THREE.Group();
-    g.position.set(-0.3, room.tableTop, -0.36);
+    g.position.set(-0.42, room.tableTop, -0.3);
     g.rotation.y = 0.3;
     room.scene.add(g);
     add(g, new THREE.RoundedBoxGeometry(0.085, 0.01, 0.17, 4, 0.005), mat("#2b2320", 0.35), [0, 0.005, 0]);

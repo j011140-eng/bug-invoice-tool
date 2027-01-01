@@ -73,7 +73,7 @@ window.createGame = function (room, client, script) {
     show("card",
       el("h1", level.title),
       el("p", level.intro),
-      el("p", `${script.property.summary}。${script.property.price}。（${script.property.note}）`, "facts"),
+      el("p", `${script.property.summary}。${script.property.asking}。（${script.property.note}）`, "facts"),
       nextButton("坐下來談", ask));
   }
   function ask() {

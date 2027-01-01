@@ -201,7 +201,7 @@ window.createRoom = function (canvas) {
       .map(([a, b]) => new THREE.Vector2(a, b)), 32), M.china, 0, 0, 0);
     add(c, new THREE.CircleGeometry(0.034, 24), M.tea, 0, 0.05, 0, false).rotation.x = -Math.PI / 2;
   }
-  cup(0.3, -0.3);
+  cup(0.42, -0.3);
   cup(-0.27, 0.2);
   const pot = new THREE.Group();
   pot.position.set(0.68, TOP, -0.06); pot.rotation.y = -0.15; scene.add(pot);

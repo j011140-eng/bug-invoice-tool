@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>見面談 3D 對練</title>
-<meta name="claude:search" content="A first-person 3D role-play game in Traditional Chinese for practising property price negotiation. The player sits at a walnut table facing a cartoon buyer, reads what they say in a speech bubble, and picks one of three replies over three rounds while the buyer's face, posture, trust score and agreement score react. Crossing an ethical red line ends the game at once. A branching dialogue training game.">
+<meta name="claude:search" content="A first-person 3D role-play game in Traditional Chinese for practising property price negotiation. The player sits at a walnut table facing a cartoon buyer, reads what they say in a speech bubble, and opens three sale records lying on the table, and picks one of three replies over three rounds while the buyer's face, posture, trust score and agreement score react. Crossing an ethical red line ends the game at once. A branching dialogue training game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -24,11 +24,25 @@ canvas:focus-visible{outline:3px solid #a8402f;outline-offset:-3px}
 #line,#panel p,button{text-wrap:pretty}
 #panel .facts{padding:10px 14px;border-radius:10px;background:#f3e2cb}
 button{min-height:48px;padding:12px 16px;border:0;border-radius:14px;background:#fffaf2;color:#2b1a12;font:inherit;line-height:1.45;text-align:left;cursor:pointer;box-shadow:0 3px 12px #2b1a1233;touch-action:manipulation}
+#dealsOpen{flex:none;min-height:44px;padding:0 12px;border-radius:10px;background:#a8402f;color:#fff;font-size:15px;font-weight:600;text-align:center;box-shadow:none;pointer-events:auto}
+#deals{width:min(620px,100% - 24px);max-height:calc(100% - 24px);padding:18px 16px 16px;border:0;border-radius:18px;background:#fffaf2;color:#2b1a12}
+#deals::backdrop{background:#2b1a1299}
+#deals h2{margin:0 0 10px;font-size:22px;line-height:1.3}
+#deals p{margin:10px 0 14px;font-size:15px}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:16px;line-height:1.35}
+th,td{padding:10px 4px;border-bottom:1px solid #ead9c4;text-align:center}
+tr>:first-child{width:3em;text-align:left;font-weight:400;color:#6b5040}
+tr:first-child th{font-size:20px}
+tr:last-child td{font-weight:700}
+[data-col="本案"]{background:#f3e2cb}
+.on{background:#cfe3e4}
+@media(max-width:480px){table{font-size:14px}th,td{padding-inline:0}tr>:first-child{width:2.4em}}
+@media(max-height:480px){#deals{padding-block:12px}#deals h2{margin:0 0 4px;font-size:18px}#deals p{margin:6px 0 8px}th,td{padding-block:4px}tr:first-child th{font-size:17px}}
 button.main{display:block;width:100%;background:#a8402f;color:#fff;font-weight:600;text-align:center;box-shadow:none}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
 @media(hover:hover){.choices button:hover{background:#ffe3c2}button.main:hover:enabled{background:#8c3224}}
-#meters{position:absolute;top:16px;right:16px;display:flex;gap:16px;width:300px;padding:9px 14px 12px;border-radius:14px;background:#fffaf2;box-shadow:0 3px 12px #2b1a1233;pointer-events:none}
+#meters{position:absolute;top:16px;right:16px;display:flex;gap:16px;align-items:center;width:400px;padding:8px 8px 8px 14px;border-radius:14px;background:#fffaf2;box-shadow:0 3px 12px #2b1a1233;pointer-events:none}
 #meters div{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;line-height:1.4}
 #meters em{font-style:normal;font-weight:700;color:#226470}
 #meters em.down{color:#a8402f}
@@ -42,10 +56,10 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
 @media(max-aspect-ratio:6/5){
 #bubble{left:16px;right:16px;top:auto;bottom:84%;width:auto;max-width:520px;margin:auto}
 #bubble::after{right:calc(50% - 11px);top:auto;bottom:-9px}
-#meters{top:26%;flex-direction:column;gap:8px;width:136px}
+#meters{top:26%;flex-direction:column;align-items:stretch;gap:8px;width:136px;padding:10px}
 }
-@media(max-aspect-ratio:3/4){#bubble{bottom:70%}#meters{top:10px;left:16px;flex-direction:row;gap:20px;width:auto;max-width:520px;margin:auto}}
-@media(max-aspect-ratio:3/4) and (max-height:720px){#line{font-size:17px}#bubble{bottom:68%;padding:10px 16px 12px}#meters{top:6px;padding:6px 14px 9px}}
+@media(max-aspect-ratio:3/4){#bubble{bottom:70%}#meters{top:10px;left:16px;flex-direction:row;align-items:center;gap:14px;padding:6px 6px 6px 14px;width:auto;max-width:520px;margin:auto}}
+@media(max-aspect-ratio:3/4) and (max-height:720px){#line{font-size:17px}#bubble{bottom:68%;padding:10px 16px 12px}#meters{top:6px}}
 /* 手機橫放：高度不夠，卡片改放右邊，不遮客戶的臉。 */
 @media(min-aspect-ratio:6/5) and (max-height:480px){
 #line{font-size:17px}#bubble{top:16px}button,#panel p{font-size:15px}
@@ -62,19 +76,28 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
 <div id="meters" hidden>
 <div id="trust" role="meter" aria-label="信任" aria-valuemin="0" aria-valuemax="100"><span>信任 <b></b></span><em></em><u><i></i></u></div>
 <div id="consensus" role="meter" aria-label="共識" aria-valuemin="0" aria-valuemax="100"><span>共識 <b></b></span><em></em><u><i></i></u></div>
+<button type="button" id="dealsOpen">成交資料</button>
 </div>
 <main id="panel" tabindex="-1"></main>
+<dialog id="deals" aria-labelledby="dealsTitle">
+<h2 id="dealsTitle">三筆成交資料</h2>
+<table id="dealsTable"></table>
+<p id="dealsNote"></p>
+<button type="button" id="dealsClose" class="main">看完了</button>
+</dialog>
 <p id="fail">議價室準備中</p>
 <script src="vendor/three.min.js"></script>
 <script src="room.js"></script>
 <script src="characters.js"></script>
 <script src="script.js"></script>
+<script src="deals.js"></script>
 <script src="game.js"></script>
 <script>
 {
   const fail = document.getElementById("fail");
   try {
     const room = createRoom(document.getElementById("room"));
+    createDeals(room, GAME_SCRIPT);
     createGame(room, createClient(room), GAME_SCRIPT).start("buyer");
     fail.hidden = true;
   } catch (err) {

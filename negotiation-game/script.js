@@ -8,7 +8,9 @@ window.GAME_SCRIPT = {
   property: {
     note: "虛構案例",
     summary: "10 樓，三房加平面車位，37 坪，屋況普通",
-    price: "開價 1,788 萬，含車位",
+    asking: "開價 1,788 萬，含車位",
+    // 下面這幾項會和三筆成交排在同一張表。
+    floor: "10 樓", parking: "平面車位", condition: "屋況普通", time: "銷售中", price: "開價 1,788 萬",
   },
 
   deals: [
@@ -16,6 +18,8 @@ window.GAME_SCRIPT = {
     { id: "B", floor: "11 樓", parking: "平面車位", condition: "屋況普通", time: "5 個月前", price: "1,680 萬" },
     { id: "C", floor: "15 樓", parking: "平面車位", condition: "全新裝潢", time: "3 個月前", price: "1,760 萬" },
   ],
+
+  dealsNote: "虛構案例。都在同社區、同樣 37 坪，總價都含車位。",
 
   // 由上往下比對，第一個符合的就是結果。
   endings: [
