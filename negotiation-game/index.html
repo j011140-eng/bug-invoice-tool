@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>見面談 3D 對練</title>
-<meta name="claude:search" content="A first-person 3D meeting room for practising property price negotiation, in Traditional Chinese. The player sits at a walnut table in warm afternoon light and drags to look around. Work in progress: the room only, no dialogue yet.">
+<meta name="claude:search" content="A first-person 3D meeting room for practising property price negotiation, in Traditional Chinese. The player sits at a walnut table facing a cartoon buyer or seller, switches the person and their mood (relaxed, doubtful, upset), and drags to look around. Work in progress: no dialogue yet.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -12,28 +12,42 @@ body{position:relative;overflow:hidden;color-scheme:light;background:#d9b898;col
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 canvas:focus-visible{outline:3px solid #a8402f;outline-offset:-3px}
-.bar{position:absolute;inset:auto 16px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;pointer-events:none}
-.bar p{margin:0;padding:10px 14px;border-radius:10px;background:#fff6e9;font-size:15px}
-button{pointer-events:auto;flex:none;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:#a8402f;color:#fff;font:inherit;font-weight:600;cursor:pointer}
-button:focus-visible{outline:3px solid #fff6e9;outline-offset:2px}
+.bar{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:center;padding:12px 16px 16px;pointer-events:none}
+.bar div{display:flex;border-radius:10px;overflow:hidden;background:#fff6e9;pointer-events:auto}
+button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff6e9;color:#2b1a12;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.bar div button{border-radius:0}
+button[aria-pressed=true]{background:#a8402f;color:#fff}
+button:focus-visible{outline:3px solid #2b1a12;outline-offset:-4px}
 #fail{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
-#fail[hidden]{display:none}
+.bar[hidden],#fail[hidden]{display:none}
 </style>
 </head>
 <body>
-<canvas id="room" tabindex="0" role="img" aria-label="3D 議價室。你坐在木桌前，對面有兩張空椅子。可用方向鍵轉頭。"></canvas>
-<div class="bar" id="bar"><p>拖曳畫面可以轉頭</p><button id="front" type="button">看正前方</button></div>
+<canvas id="room" tabindex="0" role="img" aria-label="3D 議價室。你坐在木桌前，對面坐著客戶，旁邊一張椅子是空的。可用方向鍵轉頭。"></canvas>
+<!-- 審稿用的切換鈕，第 4 條做對話框時會換掉。 -->
+<div class="bar" id="bar">
+<div role="group" aria-label="客戶"><button type="button" data-person="buyer" aria-pressed="true">買方</button><button type="button" data-person="owner" aria-pressed="false">屋主</button></div>
+<div role="group" aria-label="反應"><button type="button" data-mood="calm" aria-pressed="true">放鬆</button><button type="button" data-mood="doubt" aria-pressed="false">懷疑</button><button type="button" data-mood="upset" aria-pressed="false">不高興</button></div>
+<button id="front" type="button">看正前方</button>
+</div>
 <p id="fail">議價室準備中</p>
 <script src="vendor/three.min.js"></script>
 <script src="room.js"></script>
+<script src="characters.js"></script>
 <script>
 {
   const fail = document.getElementById("fail");
   try {
     const room = createRoom(document.getElementById("room"));
     document.getElementById("front").addEventListener("click", room.reset);
+    const client = createClient(room);
+    document.getElementById("bar").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-person],[data-mood]");
+      if (!b) return;
+      if (b.dataset.person) client.setPerson(b.dataset.person); else client.setMood(b.dataset.mood);
+      for (const o of b.parentElement.children) o.setAttribute("aria-pressed", o === b);
+    });
     fail.hidden = true;
-    window.room = room;
   } catch (err) {
     console.error(err);
     document.getElementById("bar").hidden = true;
