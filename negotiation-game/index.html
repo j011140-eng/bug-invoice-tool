@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>見面談 3D 對練</title>
-<meta name="claude:search" content="A first-person 3D meeting room for practising property price negotiation, in Traditional Chinese. The player sits at a walnut table facing a cartoon buyer or seller, switches the person and their mood (relaxed, doubtful, upset), and drags to look around. Work in progress: no dialogue yet.">
+<meta name="claude:search" content="A first-person 3D role-play game in Traditional Chinese for practising property price negotiation. The player sits at a walnut table facing a cartoon buyer, reads what they say in a speech bubble, and picks one of three replies over three rounds while the buyer's face and posture react. A branching dialogue training game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -12,45 +12,54 @@ body{position:relative;overflow:hidden;color-scheme:light;background:#d9b898;col
 canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 canvas:focus-visible{outline:3px solid #a8402f;outline-offset:-3px}
-.bar{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:center;padding:12px 16px 16px;pointer-events:none}
-.bar div{display:flex;border-radius:10px;overflow:hidden;background:#fff6e9;pointer-events:auto}
-button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#fff6e9;color:#2b1a12;font:inherit;font-weight:600;white-space:nowrap;cursor:pointer;pointer-events:auto}
-.bar div button{border-radius:0}
-button[aria-pressed=true]{background:#a8402f;color:#fff}
-button:focus-visible{outline:3px solid #2b1a12;outline-offset:-4px}
+#bubble{position:absolute;padding:14px 18px 16px;border-radius:18px;background:#fffaf2;box-shadow:0 6px 20px #2b1a1233;pointer-events:none}
+#bubble::after{content:"";position:absolute;width:22px;height:22px;background:inherit;transform:rotate(45deg)}
+#who{margin:0 0 4px;font-size:14px;font-weight:600;color:#a8402f}
+#line{margin:0;font-size:20px;line-height:1.45;font-weight:600}
+#panel{position:absolute;inset:auto 0 0;max-height:62%;overflow-y:auto;padding:12px max(16px,calc(50% - 600px)) 16px;outline:0}
+#panel.choices{display:grid;gap:10px}
+#panel.said,#panel.card{width:min(560px,100% - 32px);margin:0 auto 16px;padding:18px 20px 20px;border-radius:18px;background:#fffaf2;box-shadow:0 6px 20px #2b1a1233}
+#panel h1{margin:0 0 6px;font-size:26px;line-height:1.25}
+#panel p{margin:0 0 14px}
+#panel .facts{padding:10px 14px;border-radius:10px;background:#f3e2cb}
+button{min-height:48px;padding:12px 16px;border:0;border-radius:14px;background:#fffaf2;color:#2b1a12;font:inherit;line-height:1.45;text-align:left;cursor:pointer;box-shadow:0 3px 12px #2b1a1233;touch-action:manipulation}
+button.main{display:block;width:100%;background:#a8402f;color:#fff;font-weight:600;text-align:center;box-shadow:none}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
+@media(hover:hover){.choices button:hover{background:#ffe3c2}button.main:hover:enabled{background:#8c3224}}
+/* 橫式：對話框在客戶左邊；直式：在客戶頭上。 */
+#bubble{right:59%;top:12%;width:min(34%,400px)}
+#bubble::after{right:-9px;top:44px}
+@media(min-width:800px){#panel.choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-aspect-ratio:6/5){
+#bubble{left:16px;right:16px;top:auto;bottom:84%;width:auto;max-width:520px;margin:auto}
+#bubble::after{right:calc(50% - 11px);top:auto;bottom:-9px}
+}
+@media(max-aspect-ratio:3/4){#bubble{bottom:70%}}
+@media(max-height:480px){#line{font-size:17px}#bubble{top:16px}button,#panel p{font-size:15px}}
 #fail{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
-.bar[hidden],#fail[hidden]{display:none}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <canvas id="room" tabindex="0" role="img" aria-label="3D 議價室。你坐在木桌前，對面坐著客戶，旁邊一張椅子是空的。可用方向鍵轉頭。"></canvas>
-<!-- 審稿用的切換鈕，第 4 條做對話框時會換掉。 -->
-<div class="bar" id="bar">
-<div role="group" aria-label="客戶"><button type="button" data-person="buyer" aria-pressed="true">買方</button><button type="button" data-person="owner" aria-pressed="false">屋主</button></div>
-<div role="group" aria-label="反應"><button type="button" data-mood="calm" aria-pressed="true">放鬆</button><button type="button" data-mood="doubt" aria-pressed="false">懷疑</button><button type="button" data-mood="upset" aria-pressed="false">不高興</button></div>
-<button id="front" type="button">看正前方</button>
-</div>
+<section id="bubble" aria-live="polite" hidden><p id="who"></p><p id="line"></p></section>
+<main id="panel" tabindex="-1"></main>
 <p id="fail">議價室準備中</p>
 <script src="vendor/three.min.js"></script>
 <script src="room.js"></script>
 <script src="characters.js"></script>
+<script src="script.js"></script>
+<script src="game.js"></script>
 <script>
 {
   const fail = document.getElementById("fail");
   try {
     const room = createRoom(document.getElementById("room"));
-    document.getElementById("front").addEventListener("click", room.reset);
-    const client = createClient(room);
-    document.getElementById("bar").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-person],[data-mood]");
-      if (!b) return;
-      if (b.dataset.person) client.setPerson(b.dataset.person); else client.setMood(b.dataset.mood);
-      for (const o of b.parentElement.children) o.setAttribute("aria-pressed", o === b);
-    });
+    createGame(room, createClient(room), GAME_SCRIPT).start("buyer");
     fail.hidden = true;
   } catch (err) {
     console.error(err);
-    document.getElementById("bar").hidden = true;
     fail.textContent = "這台裝置開不了 3D 畫面，請換一個瀏覽器或更新版本再試。";
   }
 }
