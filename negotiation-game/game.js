@@ -1,4 +1,4 @@
-// 對話流程：開場 → 三回合（客戶說、你選、客戶回）→ 談完看結果。
+// 對話流程：選關 → 開場 → 三回合（客戶說、你選、客戶回）→ 談完看結果。
 // 每個選項會加減信任和共識；踩到紅線，當場結束。
 // 台詞都來自 script.js，這裡只負責顯示和換下一句。
 window.createGame = function (room, client, script) {
@@ -60,6 +60,29 @@ window.createGame = function (room, client, script) {
     setScore({ trust: add("trust"), consensus: add("consensus") }, c);
   }
 
+  function menu() {
+    $("meters").hidden = true;
+    bubble.hidden = true;
+    client.setPerson("buyer");
+    client.setMood("calm");
+    room.reset();
+    const levels = document.createElement("div");
+    levels.className = "levels";
+    levels.append(...script.levels.map((l) => {
+      const b = button("", () => start(l.id));
+      b.append(el("strong", l.title), el("span", l.hook));
+      return b;
+    }));
+    show("card", el("h1", "客戶帶著 AI 來了"), el("p", "同一間房子，兩邊問到的答案不一樣。你先跟誰談？"), levels);
+  }
+  // 主要按鈕旁邊，固定放一顆「選別關」。
+  function actions(text, onClick) {
+    const row = document.createElement("div");
+    row.className = "actions";
+    row.append(button("選別關", menu, "plain"), nextButton(text, onClick));
+    return row;
+  }
+
   function start(id) {
     level = script.levels.find((l) => l.id === id);
     round = 0;
@@ -74,7 +97,7 @@ window.createGame = function (room, client, script) {
       el("h1", level.title),
       el("p", level.intro),
       el("p", `${script.property.summary}。${script.property.asking}。（${script.property.note}）`, "facts"),
-      nextButton("坐下來談", ask));
+      actions("坐下來談", ask));
   }
   function ask() {
     const r = level.rounds[round];
@@ -99,7 +122,7 @@ window.createGame = function (room, client, script) {
       el("h1", "踩到紅線，這場結束"),
       el("p", `你說：「${choice.text}」`, "facts"),
       el("p", choice.comment),
-      nextButton("再談一次", () => start(level.id)));
+      actions("再談一次", () => start(level.id)));
   }
   function finish() {
     const end = script.endings.find((e) => score.trust >= e.minTrust && score.consensus >= e.minConsensus);
@@ -108,8 +131,8 @@ window.createGame = function (room, client, script) {
     show("card",
       el("h1", end.title),
       el("p", end.text),
-      nextButton("再談一次", () => start(level.id)));
+      actions("再談一次", () => start(level.id)));
   }
 
-  return { start };
+  return { menu };
 };

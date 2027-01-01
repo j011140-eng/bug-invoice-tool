@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>見面談 3D 對練</title>
-<meta name="claude:search" content="A first-person 3D role-play game in Traditional Chinese for practising property price negotiation. The player sits at a walnut table facing a cartoon buyer, reads what they say in a speech bubble, and opens three sale records lying on the table, and picks one of three replies over three rounds while the buyer's face, posture, trust score and agreement score react. Crossing an ethical red line ends the game at once. A branching dialogue training game.">
+<meta name="claude:search" content="A first-person 3D role-play game in Traditional Chinese for practising property price negotiation. The player chooses to face a cartoon buyer or seller across a walnut table, reads what they say in a speech bubble, and opens three sale records lying on the table, and picks one of three replies over three rounds while the client's face, posture, trust score and agreement score react. Crossing an ethical red line ends the game at once. A branching dialogue training game.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 *{box-sizing:border-box}
@@ -39,9 +39,16 @@ tr:last-child td{font-weight:700}
 @media(max-width:480px){table{font-size:14px}th,td{padding-inline:0}tr>:first-child{width:2.4em}}
 @media(max-height:480px){#deals{padding-block:12px}#deals h2{margin:0 0 4px;font-size:18px}#deals p{margin:6px 0 8px}th,td{padding-block:4px}tr:first-child th{font-size:17px}}
 button.main{display:block;width:100%;background:#a8402f;color:#fff;font-weight:600;text-align:center;box-shadow:none}
+.actions{display:flex;gap:8px}
+.actions .main{flex:1}
+button.plain{background:none;box-shadow:none;font-weight:600;color:#a8402f}
+.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.levels button{background:#f3e2cb;box-shadow:none}
+.levels strong{display:block;font-size:18px}
+.levels span{font-size:15px}
 button:disabled{opacity:.55;cursor:default}
 button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
-@media(hover:hover){.choices button:hover{background:#ffe3c2}button.main:hover:enabled{background:#8c3224}}
+@media(hover:hover){.levels button:hover{background:#ffd9b0}.choices button:hover{background:#ffe3c2}button.main:hover:enabled{background:#8c3224}}
 #meters{position:absolute;top:16px;right:16px;display:flex;gap:16px;align-items:center;width:400px;padding:8px 8px 8px 14px;border-radius:14px;background:#fffaf2;box-shadow:0 3px 12px #2b1a1233;pointer-events:none}
 #meters div{flex:1;display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;line-height:1.4}
 #meters em{font-style:normal;font-weight:700;color:#226470}
@@ -98,7 +105,7 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
   try {
     const room = createRoom(document.getElementById("room"));
     createDeals(room, GAME_SCRIPT);
-    createGame(room, createClient(room), GAME_SCRIPT).start("buyer");
+    createGame(room, createClient(room), GAME_SCRIPT).menu();
     fail.hidden = true;
   } catch (err) {
     console.error(err);
