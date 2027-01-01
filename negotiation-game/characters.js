@@ -67,9 +67,8 @@ window.createClient = function (room) {
     add(upper, new THREE.LatheGeometry(shape, 40), M.top, [0, 0, 0], [1, 1, 0.66]);
     add(upper, rod, M.skin, [0, 0.57, 0], [0.058, 0.12, 0.058]);
     if (look.senior) {
-      // 開襟毛衣，裡面一件淺色襯衫。
-      add(upper, ball, M.shirt, [0, 0.36, 0.05], [0.07, 0.185, 0.095]);
-      [0.2, 0.28, 0.36].forEach((y) => add(upper, ball, M.frame, [0, y, 0.152], [0.007, 0.007, 0.004]));
+      // 毛衣前面一排鈕扣。
+      [[0.12, 0.124], [0.22, 0.13], [0.32, 0.138], [0.42, 0.141]].forEach(([y, z]) => add(upper, ball, M.frame, [0, y, z], [0.011, 0.011, 0.006]));
     }
     [-1, 1].forEach((s) => {
       const flap = add(upper, ball, M.shirt, [s * 0.046, 0.525, 0.062], [0.05, 0.02, 0.03]);
