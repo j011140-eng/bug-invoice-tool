@@ -21,10 +21,10 @@ window.GAME_SCRIPT = {
 
   dealsNote: "虛構案例。都在同社區、同樣 37 坪，總價都含車位。",
 
-  // 由上往下比對，第一個符合的就是結果。
+  // 由上往下比對，第一個符合的就是結果。mustAsk：最後一回合要問出客戶的顧慮才算。
   endings: [
-    { minTrust: 75, minConsensus: 60, title: "談得下去", text: "客戶願意說真話了。還沒成交，但下一步很清楚。" },
-    { minTrust: 45, minConsensus: 0, title: "還有得談", text: "客戶還坐在位子上，但有話沒說出來。看看是哪一句讓他收回去。" },
+    { minTrust: 75, minConsensus: 60, mustAsk: true, title: "談得下去", text: "客戶願意說真話了。還沒成交，但下一步很清楚。" },
+    { minTrust: 45, minConsensus: 0, title: "還有得談", text: "客戶還坐在位子上，但還沒完全放心。看看是哪一句讓他卡住。" },
     { minTrust: 0, minConsensus: 0, title: "這場先停", text: "客戶不信你了，再講數字也沒用。先回頭補信任。" },
   ],
 

@@ -1,4 +1,4 @@
-// 對話流程：選關 → 開場 → 三回合（客戶說、你選、客戶回）→ 談完看結果。
+// 對話流程：選關 → 開場 → 三回合（客戶說、你選、客戶回）→ 談完看結果 → 復盤。
 // 每個選項會加減信任和共識；踩到紅線，當場結束。
 // 台詞都來自 script.js，這裡只負責顯示和換下一句。
 window.createGame = function (room, client, script) {
@@ -61,6 +61,7 @@ window.createGame = function (room, client, script) {
   }
 
   function menu() {
+    $("review").close();
     $("meters").hidden = true;
     bubble.hidden = true;
     client.setPerson("buyer");
@@ -75,15 +76,18 @@ window.createGame = function (room, client, script) {
     }));
     show("card", el("h1", "客戶帶著 AI 來了"), el("p", "同一間房子，兩邊問到的答案不一樣。你先跟誰談？"), levels);
   }
-  // 主要按鈕旁邊，固定放一顆「選別關」。
-  function actions(text, onClick) {
+  // 主要按鈕放最右邊，左邊固定有一顆「選別關」。
+  function actions(main, ...others) {
     const row = document.createElement("div");
     row.className = "actions";
-    row.append(button("選別關", menu, "plain"), nextButton(text, onClick));
+    row.append(button("選別關", menu, "plain"), ...others, main);
     return row;
   }
+  const again = () => start(level.id);
+  const afterTalk = () => actions(nextButton("看復盤", review), button("再談一次", again, "plain"));
 
   function start(id) {
+    $("review").close();
     level = script.levels.find((l) => l.id === id);
     round = 0;
     picks = [];
@@ -97,7 +101,7 @@ window.createGame = function (room, client, script) {
       el("h1", level.title),
       el("p", level.intro),
       el("p", `${script.property.summary}。${script.property.asking}。（${script.property.note}）`, "facts"),
-      actions("坐下來談", ask));
+      actions(nextButton("坐下來談", ask)));
   }
   function ask() {
     const r = level.rounds[round];
@@ -122,16 +126,53 @@ window.createGame = function (room, client, script) {
       el("h1", "踩到紅線，這場結束"),
       el("p", `你說：「${choice.text}」`, "facts"),
       el("p", choice.comment),
-      actions("再談一次", () => start(level.id)));
+      afterTalk());
   }
   function finish() {
-    const end = script.endings.find((e) => score.trust >= e.minTrust && score.consensus >= e.minConsensus);
+    const asked = Boolean(picks.at(-1).best);
+    const end = script.endings.find((e) => score.trust >= e.minTrust && score.consensus >= e.minConsensus && (asked || !e.mustAsk));
     setScore(score);
     bubble.hidden = true;
     show("card",
       el("h1", end.title),
       el("p", end.text),
-      actions("再談一次", () => start(level.id)));
+      afterTalk());
+  }
+
+  // ---------- 復盤 ----------
+  const signed = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+  function reviewRound(c, i) {
+    const r = level.rounds[i], box = document.createElement("section");
+    const mark = c.best ? "接得好" : c.redline ? "紅線" : "可以更好";
+    const head = el("h3", `第 ${i + 1} 回合：${r.step}`);
+    head.append(el("span", mark, c.best ? "good" : c.redline ? "red" : ""));
+    box.append(head,
+      el("p", `${NAMES[level.id]}：「${r.line}」`, "theirs"),
+      el("p", `你說：「${c.text}」`, "yours"),
+      el("p", `信任 ${signed(c.trust)}，共識 ${signed(c.consensus)}。${c.comment}`));
+    if (!c.best) box.append(el("p", `可以這樣說：「${r.choices.find((x) => x.best).text}」`, "better"));
+    return box;
+  }
+  function review() {
+    const done = picks.length === level.rounds.length && !picks.some((c) => c.redline);
+    const title = el("h2", `${level.title}：復盤`);
+    title.tabIndex = -1;
+    title.autofocus = true; // 從最上面開始看，不要跳到最下面的按鈕
+    const secret = document.createElement("section");
+    secret.className = "secret";
+    if (done) {
+      const asked = picks.at(-1).best;
+      secret.append(el("h3", asked ? "你問出來的顧慮" : "客戶沒說出口的顧慮"), el("p", level.concern),
+        el("h3", "下一步"), el("p", level.nextStep));
+    } else {
+      secret.append(el("h3", "客戶的顧慮"), el("p", "這場沒談完，他還沒有機會說。再談一次，看你問不問得出來。"));
+    }
+    $("review").replaceChildren(title,
+      el("p", `最後信任 ${score.trust}，共識 ${score.consensus}。`),
+      ...picks.map(reviewRound), secret,
+      actions(button("再談一次", again, "main")));
+    $("review").showModal();
+    $("review").scrollTop = 0;
   }
 
   return { menu };
