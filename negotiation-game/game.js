@@ -1,10 +1,11 @@
-// 對話流程：開場 → 三回合（客戶說、你選、客戶回）→ 談完。
+// 對話流程：開場 → 三回合（客戶說、你選、客戶回）→ 談完看結果。
+// 每個選項會加減信任和共識；踩到紅線，當場結束。
 // 台詞都來自 script.js，這裡只負責顯示和換下一句。
 window.createGame = function (room, client, script) {
   const $ = (id) => document.getElementById(id);
   const bubble = $("bubble"), who = $("who"), line = $("line"), panel = $("panel");
   const NAMES = { buyer: "買方", owner: "屋主" };
-  let level, round, picks;
+  let level, round, picks, score;
 
   // 數字和單位黏在一起，「1,520 萬」不會被拆成兩行。
   const glue = (text) => text.replace(/(\d) /g, "$1\u00a0");
@@ -42,10 +43,29 @@ window.createGame = function (room, client, script) {
     room.reset();
   }
 
+  function setScore(next, change) {
+    score = next;
+    for (const key of ["trust", "consensus"]) {
+      const m = $(key), diff = change ? change[key] : 0;
+      m.setAttribute("aria-valuenow", score[key]);
+      m.querySelector("b").textContent = score[key];
+      m.querySelector("i").style.width = score[key] + "%";
+      const d = m.querySelector("em");
+      d.textContent = diff ? (diff > 0 ? "+" : "−") + Math.abs(diff) : "";
+      d.className = diff < 0 ? "down" : "";
+    }
+  }
+  function applyChoice(c) {
+    const add = (key) => Math.min(100, Math.max(0, score[key] + c[key]));
+    setScore({ trust: add("trust"), consensus: add("consensus") }, c);
+  }
+
   function start(id) {
     level = script.levels.find((l) => l.id === id);
     round = 0;
     picks = [];
+    setScore({ ...script.start });
+    $("meters").hidden = true;
     bubble.hidden = true;
     client.setPerson(id);
     client.setMood("doubt");
@@ -58,23 +78,36 @@ window.createGame = function (room, client, script) {
   }
   function ask() {
     const r = level.rounds[round];
+    setScore(score);
+    $("meters").hidden = false;
     say(r.line);
     show("choices", ...r.choices.map((c) => button(c.text, () => answer(c))));
   }
   function answer(choice) {
     picks.push(choice);
+    applyChoice(choice);
     client.setMood(choice.mood);
     say(choice.reply);
+    if (choice.redline) return fail(choice);
     const last = round === level.rounds.length - 1;
     show("said",
       el("p", `你說：「${choice.text}」`),
       nextButton(last ? "談完了" : "繼續談", last ? finish : () => { round++; ask(); }));
   }
+  function fail(choice) {
+    show("card",
+      el("h1", "踩到紅線，這場結束"),
+      el("p", `你說：「${choice.text}」`, "facts"),
+      el("p", choice.comment),
+      nextButton("再談一次", () => start(level.id)));
+  }
   function finish() {
+    const end = script.endings.find((e) => score.trust >= e.minTrust && score.consensus >= e.minConsensus);
+    setScore(score);
     bubble.hidden = true;
     show("card",
-      el("h1", "三回合談完了"),
-      el("p", "茶還沒涼，這一場先到這裡。"),
+      el("h1", end.title),
+      el("p", end.text),
       nextButton("再談一次", () => start(level.id)));
   }
 
