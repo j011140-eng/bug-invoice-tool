@@ -6,9 +6,12 @@ window.createGame = function (room, client, script) {
   const NAMES = { buyer: "買方", owner: "屋主" };
   let level, round, picks;
 
+  // 數字和單位黏在一起，「1,520 萬」不會被拆成兩行。
+  const glue = (text) => text.replace(/(\d) /g, "$1\u00a0");
+
   function el(tag, text, className) {
     const e = document.createElement(tag);
-    e.textContent = text;
+    e.textContent = glue(text);
     if (className) e.className = className;
     return e;
   }
@@ -34,7 +37,7 @@ window.createGame = function (room, client, script) {
   function say(text) {
     const r = level.rounds[round];
     who.textContent = `${NAMES[level.id]}｜第 ${round + 1} 回合：${r.step}`;
-    line.textContent = text;
+    line.textContent = glue(text);
     bubble.hidden = false;
     room.reset();
   }
