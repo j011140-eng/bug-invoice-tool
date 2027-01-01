@@ -83,6 +83,20 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:-5px}
 #panel.card,#panel.said{left:auto;right:16px;width:40%;max-height:calc(100% - 100px);margin:0 0 16px;padding:14px 16px 16px}
 #panel.card h1{font-size:20px}#panel.card p{margin-bottom:10px}
 }
+/* 小支手機橫放 */
+@media(min-aspect-ratio:6/5) and (max-height:480px) and (max-width:780px){
+#line{font-size:16px}#bubble{padding:10px 14px 12px}#meters{width:54%;gap:10px}
+button,#panel p{font-size:14px;line-height:1.4}.choices button{padding:9px 12px}
+#panel.card,#panel.said{width:40%;max-height:calc(100% - 88px);margin-bottom:8px;padding:10px 12px}
+#panel .facts{padding:6px 10px}#panel.card h1{margin-bottom:4px;font-size:18px}#panel.card p{margin-bottom:8px}
+.actions{gap:2px}button.plain{padding-inline:6px}.levels button{padding:10px}
+}
+/* 很窄的直式手機 */
+@media(max-aspect-ratio:3/4) and (max-width:340px){
+#line{font-size:16px}button,#panel p{font-size:15px;line-height:1.4}.choices button{padding:9px 14px}
+#panel{padding-bottom:10px}#panel.choices{gap:8px}#panel.card,#panel.said{margin-bottom:10px;padding:14px 16px}
+#panel h1{font-size:22px}#panel p{margin-bottom:10px}#meters{gap:10px}
+}
 #fail{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
 [hidden]{display:none!important}
 </style>

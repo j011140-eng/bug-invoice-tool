@@ -4,15 +4,19 @@ window.createRoom = function (canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false; // 只有人物動的時候才重算陰影，轉頭不用
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#d9b898");
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.38;
-  pmrem.dispose();
+  function lightUp() {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
+  lightUp();
 
   // ---------- 材質 ----------
   function paint(w, h, draw) {
@@ -212,6 +216,23 @@ window.createRoom = function (canvas) {
   add(pot, new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(
     new THREE.Vector3(-0.07, 0.045, 0), new THREE.Vector3(-0.115, 0.05, 0), new THREE.Vector3(-0.125, 0.1, 0)), 12, 0.01, 10), M.china, 0, 0, 0);
 
+  // 房間不會動，同材質的零件併成一塊，手機少畫很多次。
+  scene.updateMatrixWorld(true);
+  const batches = new Map();
+  scene.traverse((m) => {
+    if (!m.isMesh || m.isInstancedMesh || m === view) return;
+    const key = [m.material.uuid, m.castShadow, m.receiveShadow].join();
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(m);
+  });
+  for (const list of batches.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map((m) => (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrixWorld));
+    const one = add(scene, THREE.mergeGeometries(parts), list[0].material, 0, 0, 0, list[0].castShadow);
+    one.receiveShadow = list[0].receiveShadow;
+    list.forEach((m) => m.removeFromParent());
+  }
+
   // ---------- 燈光 ----------
   const sun = new THREE.DirectionalLight("#ffd9a3", 4.2);
   sun.position.set(-6.5, 4.15, 0.5);
@@ -241,6 +262,20 @@ window.createRoom = function (canvas) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
 
+  // 連續畫面太慢，就把解析度降一級，最多降到 1 倍。
+  let sharp = Math.min(devicePixelRatio, 2), lastDraw = 0, slow = 0;
+  function pace() {
+    const t = performance.now(), gap = t - lastDraw;
+    lastDraw = t;
+    if (gap > 200) return; // 中間停過，不算
+    slow = gap > 34 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow < 12 || sharp <= 1) return;
+    slow = 0;
+    sharp = Math.max(1, sharp - 0.5);
+    renderer.setPixelRatio(sharp);
+    invalidate();
+  }
+
   function draw() {
     frame = 0;
     const ease = calm.matches ? 1 : 0.16;
@@ -248,10 +283,14 @@ window.createRoom = function (canvas) {
     now.pitch += (look.pitch - now.pitch) * ease;
     camera.rotation.set(now.pitch, now.yaw, 0);
     renderer.render(scene, camera);
+    pace();
     if (Math.abs(look.yaw - now.yaw) + Math.abs(look.pitch - now.pitch) > 0.0004) invalidate();
   }
-  // 畫面有變才重畫，手機比較不會發燙。
-  function invalidate() { if (!frame) frame = requestAnimationFrame(draw); }
+  // 畫面有變才重畫，手機比較不會發燙。moved：有東西移動，陰影也要重算。
+  function invalidate(moved) {
+    if (moved) renderer.shadowMap.needsUpdate = true;
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
   function turn(dYaw, dPitch) {
     look.yaw = THREE.MathUtils.clamp(look.yaw + dYaw, -MAX_YAW, MAX_YAW);
     look.pitch = THREE.MathUtils.clamp(look.pitch + dPitch, DOWN, UP);
@@ -281,7 +320,7 @@ window.createRoom = function (canvas) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(sharp);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // 直式手機把視野拉高，左右才不會只剩一條縫。
@@ -290,6 +329,9 @@ window.createRoom = function (canvas) {
     camera.updateProjectionMatrix();
     draw();
   }
+  // 手機切到別的 App 再回來，畫面可能被系統清掉，這裡重建。
+  canvas.addEventListener("webglcontextrestored", () => { lightUp(); invalidate(true); });
+  renderer.shadowMap.needsUpdate = true;
   const sizeWatch = new ResizeObserver(resize);
   sizeWatch.observe(canvas);
 

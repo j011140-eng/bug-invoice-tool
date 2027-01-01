@@ -85,5 +85,5 @@ window.createDeals = function (room, script) {
   canvas.addEventListener("pointermove", (e) => {
     if (e.pointerType === "mouse" && !e.buttons) canvas.style.cursor = cardAt(e) ? "pointer" : "";
   });
-  room.invalidate();
+  room.invalidate(true);
 };

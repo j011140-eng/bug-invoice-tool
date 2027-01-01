@@ -216,7 +216,7 @@ window.createClient = function (room) {
     }
     const b = (t - blinkAt) / 170;
     people[who].apply(pose, b >= 0 && b < 1 ? Math.sin(b * Math.PI) : 0);
-    room.invalidate();
+    room.invalidate(true);
     if (gap > 0.0005 || b < 1) play();
   }
   function play() {
